@@ -8,8 +8,10 @@ PropPilot AI brings property professionals' day-to-day work into one place: lead
 
 - Supabase email/password authentication
 - Private workspace backed by Supabase Row Level Security
-- Lead creation and lead pipeline overview
+- Lead creation and editable lead pipeline stages (new, contacted, qualified, visit scheduled, negotiation, won, lost)
 - Property listing creation and portfolio view
+- Site-visit scheduling linked to a lead and property
+- Follow-up reminders with WhatsApp, phone, email, or in-person channels and completion tracking
 - Dashboard metrics for leads, available listings, appointments, and pipeline budgets
 - Responsive workspace UI
 
@@ -60,11 +62,11 @@ Enable Row Level Security and scope user-owned records to `auth.uid()`. Never pu
 ## Product roadmap
 
 - AI-assisted lead-to-property matching
-- Follow-up recommendations and reminders
-- Appointment scheduling workflows
+- AI-assisted lead-to-property matching
+- Follow-up message drafting and smart prioritisation
 - Analytics and team collaboration
 
-AI features are a roadmap item until the Kepler API integration is configured and verified.
+AI-powered matching and message generation remain roadmap items until a model provider is configured and verified. Current follow-up reminders and matching inputs are standard application workflows, not generative AI.
 
 ## Hackathon
 
