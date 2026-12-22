@@ -45,7 +45,7 @@ Prerequisites
 
 Installation
 
-git clone https://github.com/YOUR_USERNAME/PropPilot-AI.git
+git clone https://github.com/abhinavprasadsingh/PropPilot-AI.git
 cd PropPilot-AI
 npm install
 
