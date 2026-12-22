@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase";
 import {
-  Activity, ArrowUpRight, Building2, CalendarDays, Check, ChevronDown,
+  Activity, ArrowUpRight, Building2, CalendarDays, Check, ChevronDown, Clock,
   CircleHelp, Command, Home, LayoutDashboard, LogOut, Plus, Search,
   Settings2, Sparkles, Target, Users, Wallet, X
 } from "lucide-react";
@@ -19,7 +19,7 @@ type Property = {
   property_type: string; bedrooms: number; bathrooms?: number | null; area_sqft?: number | null;
   description?: string | null; price_inr: number; status: string;
 };
-type Section = "Overview" | "Leads" | "Properties" | "Matches" | "Appointments" | "Follow-ups";
+type Section = "Overview" | "Leads" | "Properties" | "Matches" | "Appointments" | "Follow-ups" | "Activity";
 
 const money = (value: number | null | undefined) =>
   value == null ? "—" : new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value);
@@ -33,6 +33,7 @@ export default function HomePage() {
   const [properties, setProperties] = useState<Property[]>([]);
   const [appointments, setAppointments] = useState<any[]>([]);
   const [followUps, setFollowUps] = useState<any[]>([]);
+  const [leadActivity, setLeadActivity] = useState<any[]>([]);
   const [draftLeadId, setDraftLeadId] = useState("");
   const [draftChannel, setDraftChannel] = useState("whatsapp");
   const [draftMessage, setDraftMessage] = useState("");
@@ -50,16 +51,18 @@ export default function HomePage() {
 
   async function loadWorkspace() {
     if (!supabase) return;
-    const [l, p, a, f] = await Promise.all([
+    const [l, p, a, f, activity] = await Promise.all([
       supabase.from("leads").select("*").order("created_at", { ascending: false }).limit(100),
       supabase.from("properties").select("*").order("created_at", { ascending: false }).limit(100),
       supabase.from("appointments").select("*, leads(full_name), properties(title)").order("scheduled_at", { ascending: true }).limit(100),
       supabase.from("follow_ups").select("*, leads(full_name)").order("due_at", { ascending: true }).limit(100),
+      supabase.from("lead_activity").select("*, leads(full_name)").order("created_at", { ascending: false }).limit(200),
     ]);
     if (l.data) setLeads(l.data as Lead[]);
     if (p.data) setProperties(p.data as Property[]);
     if (a.data) setAppointments(a.data);
     if (f.data) setFollowUps(f.data);
+    if (activity.data) setLeadActivity(activity.data);
   }
 
   useEffect(() => {
@@ -72,7 +75,7 @@ export default function HomePage() {
     const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
       setSession(next);
       if (next) void loadWorkspace();
-      else { setLeads([]); setProperties([]); setAppointments([]); setFollowUps([]); }
+      else { setLeads([]); setProperties([]); setAppointments([]); setFollowUps([]); setLeadActivity([]); }
     });
     return () => listener.subscription.unsubscribe();
   }, [supabase]);
@@ -269,7 +272,7 @@ export default function HomePage() {
   );
 
   const nav: { name: Section; icon: any }[] = [
-    {name:"Overview",icon:LayoutDashboard},{name:"Leads",icon:Users},{name:"Properties",icon:Building2},{name:"Matches",icon:Target},{name:"Appointments",icon:CalendarDays},{name:"Follow-ups",icon:Activity}
+    {name:"Overview",icon:LayoutDashboard},{name:"Leads",icon:Users},{name:"Properties",icon:Building2},{name:"Matches",icon:Target},{name:"Appointments",icon:CalendarDays},{name:"Follow-ups",icon:Activity},{name:"Activity",icon:Clock}
   ];
 
   return (
@@ -315,6 +318,10 @@ export default function HomePage() {
             })}</div>}
           </section>}
           {section==="Appointments"&&<section className="rounded-2xl border border-slate-200 bg-white p-5"><h3 className="mb-5 font-semibold">Appointments & site visits</h3>{appointments.length===0?<Empty text="No appointments yet. Schedule a visit once a lead is ready."/>:<div className="space-y-3">{appointments.map(a=><div key={a.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 p-4"><div><p className="text-sm font-semibold">{new Date(a.scheduled_at).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"})}</p><p className="mt-1 text-xs text-slate-600">{a.leads?.full_name||"Lead"} · {a.properties?.title||"Property"}</p><p className="mt-1 text-xs text-slate-500">{a.notes||"Property appointment"}</p></div><select aria-label={`Update appointment for ${a.leads?.full_name || "lead"}`} value={a.status} onChange={e=>void updateAppointmentStatus(a.id,e.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium capitalize">{["requested","confirmed","completed","cancelled","no_show"].map(v=><option key={v} value={v}>{v.replace("_"," ")}</option>)}</select></div>)}</div>}</section>}
+          {section==="Activity"&&<section className="rounded-2xl border border-slate-200 bg-white p-5">
+            <div className="mb-5"><h3 className="font-semibold">Lead activity timeline</h3><p className="mt-1 text-xs text-slate-500">A chronological record of lead creation, pipeline changes, site visits and follow-ups.</p></div>
+            {leadActivity.length===0?<Empty text="No activity yet. New leads, status changes, appointments and follow-ups will appear here automatically."/>:<div className="relative space-y-0">{leadActivity.map((event,index)=><div key={event.id} className="relative flex gap-3 pb-5 last:pb-0"><div className="flex w-5 shrink-0 flex-col items-center"><span className="mt-1.5 h-2.5 w-2.5 rounded-full bg-violet-500 ring-4 ring-violet-50"/>{index!==leadActivity.length-1&&<span className="mt-1 w-px flex-1 bg-slate-200"/>}</div><div className="min-w-0 flex-1 rounded-xl border border-slate-100 bg-slate-50/70 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold">{event.title}</p><time className="text-[11px] text-slate-400">{new Date(event.created_at).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"})}</time></div><p className="mt-1 text-xs font-medium text-violet-700">{event.leads?.full_name||"Lead"}</p>{event.details?<p className="mt-1 text-xs leading-5 text-slate-500">{event.details}</p>:null}</div></div>)}</div>}
+          </section>}
           {section==="Follow-ups"&&<section className="rounded-2xl border border-slate-200 bg-white p-5"><h3 className="mb-5 font-semibold">Follow-up reminders</h3>{followUps.length===0?<Empty text="No reminders yet. Add a follow-up to keep every client conversation moving."/>:<div className="space-y-3">{followUps.map(f=><div key={f.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 p-4"><div><p className="text-sm font-semibold">{f.leads?.full_name||"Lead"} · {f.channel}</p><p className="mt-1 text-xs text-slate-600">{f.message}</p><p className="mt-1 text-xs text-slate-400">Due {new Date(f.due_at).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"})}</p></div>{f.completed_at?<span className="rounded-full bg-emerald-50 px-3 py-1 text-xs text-emerald-700">Completed</span>:<button onClick={()=>void completeFollowUp(f.id)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold">Mark complete</button>}</div>)}</div>}</section>}
           <footer className="mt-9 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400"><span>© 2026 PropPilot AI · Built for India's real estate teams</span><span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-emerald-500"/> Workspace connected</span></footer>
         </div>
