@@ -1,82 +1,73 @@
+# PropPilot AI
 
-🏡 PropPilot AI
+**Your intelligent real estate workspace for India's property market.**
 
-Your Intelligent AI Copilot for Real Estate
+PropPilot AI brings property professionals' day-to-day work into one place: lead tracking, property listings, client budgets, and appointment visibility.
 
-PropPilot AI is an AI-powered real estate management platform designed for India's property market. It helps real estate agents and agencies manage leads, discover suitable properties, automate follow-ups, schedule site visits, and make smarter business decisions through one unified workspace.
+## Current product
 
-🚀 The Problem
+- Supabase email/password authentication
+- Private workspace backed by Supabase Row Level Security
+- Lead creation and lead pipeline overview
+- Property listing creation and portfolio view
+- Dashboard metrics for leads, available listings, appointments, and pipeline budgets
+- Responsive workspace UI
 
-Real estate professionals often manage leads, property listings, customer communication, and site visits across multiple disconnected tools. This creates delays, missed opportunities, and inefficient workflows.
+## Technology
 
-💡 Our Solution
+- Next.js 15 / React 19 / TypeScript
+- Tailwind CSS 4
+- Supabase Auth and Postgres
+- Vercel deployment
 
-PropPilot AI brings essential real estate operations into one intelligent platform, helping agents spend less time on repetitive tasks and more time closing deals.
+## Local setup
 
-✨ Key Features
+Requirements: Node.js 20.9+ and npm.
 
-- Lead Management: Organise and track potential buyers and sellers.
-- Property Management: Maintain property listings and important details.
-- AI Property Matching: Help identify properties matching customer requirements.
-- Smart Follow-ups: Make customer follow-up workflows easier.
-- Appointment Scheduling: Coordinate property visits and meetings.
-- Business Insights: Get a clearer view of leads and sales activity.
-- Modern Dashboard: Access essential information from one workspace.
-
-🛠️ Technology Stack
-
-The project is being developed with a modern web application stack:
-
-- Frontend: Next.js and React
-- Styling: Tailwind CSS
-- Backend and Database: Supabase
-- Authentication: Supabase Auth
-- Deployment: Vercel
-- AI Integration: Kepler AI model
-
-⚙️ Getting Started
-
-Prerequisites
-
-- Node.js
-- npm
-- A Supabase project
-- Required AI API credentials
-
-Installation
-
+```bash
 git clone https://github.com/abhinavprasadsingh/PropPilot-AI.git
 cd PropPilot-AI
 npm install
+```
 
-Environment Variables
+Create `.env.local` in the project root:
 
-Create a ".env.local" file in the project root:
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=YOUR_SUPABASE_PUBLISHABLE_KEY
+```
 
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_publishable_key
-KEPLER_API_KEY=your_kepler_api_key
+Then run:
 
-Add the actual environment variable names required by the implementation. Never commit API secrets.
-
-Run Locally
-
+```bash
 npm run dev
+```
 
-Open "http://localhost:3000" in your browser.
+Open http://localhost:3000.
 
-🎯 Our Vision
+## Database
 
-To make real estate operations smarter, faster, and more accessible by bringing AI-powered automation and intelligent decision-making to India's property industry.
+The app expects these Supabase tables in the `public` schema:
 
-🏆 Hackathon Project
+- `profiles`
+- `leads`
+- `properties`
+- `appointments`
+- `follow_ups`
 
-Built for the AiChargeLabs Kepler Hackathon – First Orbit (2026).
+Enable Row Level Security and scope user-owned records to `auth.uid()`. Never put a Supabase service-role key or private API key in browser code or commit secrets to GitHub.
 
-👨‍💻 Developer
+## Product roadmap
 
-Abhinav Prasad Singh
+- AI-assisted lead-to-property matching
+- Follow-up recommendations and reminders
+- Appointment scheduling workflows
+- Analytics and team collaboration
 
----
+AI features are a roadmap item until the Kepler API integration is configured and verified.
 
-PropPilot AI — Find opportunities. Build connections. Close smarter.
+## Hackathon
+
+Built for the AiChargeLabs Kepler Hackathon — First Orbit (2026).
+
+**PropPilot AI — Find opportunities. Build connections. Close smarter.**
