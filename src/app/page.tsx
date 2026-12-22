@@ -262,6 +262,12 @@ export default function HomePage() {
     URL.revokeObjectURL(url);
   }
 
+  const pipelineStages = ["new", "contacted", "qualified", "visit_scheduled", "negotiation", "won", "lost"] as const;
+  const pipelineSummary = pipelineStages.map(stage => ({ stage, count: leads.filter(lead => lead.status === stage).length }));
+  const wonLeadCount = pipelineSummary.find(item => item.stage === "won")?.count ?? 0;
+  const conversionRate = leads.length ? Math.round((wonLeadCount / leads.length) * 100) : 0;
+  const wonBudget = leads.filter(lead => lead.status === "won").reduce((total, lead) => total + Number(lead.budget_max_inr || 0), 0);
+
   const visibleLeads = leads.filter(x => [x.full_name, x.email, x.phone, x.preferred_city].join(" ").toLowerCase().includes(search.toLowerCase()));
   const visibleProperties = properties.filter(x => [x.title, x.city, x.locality].join(" ").toLowerCase().includes(search.toLowerCase()));
 
@@ -325,6 +331,13 @@ export default function HomePage() {
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               {[{label:"Total leads",value:leads.length,sub:"People in your pipeline",icon:Users},{label:"Active listings",value:properties.filter(p=>p.status==="available").length,sub:"Properties available",icon:Building2},{label:"Appointments",value:appointments.filter(a=>!["cancelled","completed"].includes(a.status)).length,sub:"Upcoming or requested",icon:CalendarDays},{label:"Pipeline value",value:money(leads.reduce((s,l)=>s+Number(l.budget_max_inr||0),0)),sub:"Combined lead budgets",icon:Wallet}].map((c,i)=><div key={c.label} className="rounded-2xl border border-slate-200 bg-white p-5"><div className="flex items-center justify-between"><span className="text-sm text-slate-500">{c.label}</span><span className="rounded-xl bg-violet-50 p-2.5 text-violet-600"><c.icon size={18}/></span></div><p className="mt-5 text-2xl font-semibold tracking-tight">{c.value}</p><p className="mt-1 text-xs text-slate-400">{c.sub}</p></div>)}
             </div>
+            <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-5">
+              <div className="mb-5 flex flex-wrap items-end justify-between gap-3"><div><h3 className="font-semibold">Lead pipeline insights</h3><p className="mt-1 text-xs text-slate-400">A snapshot of lead stages across the 100 most recently loaded leads.</p></div><div className="text-right"><p className="text-2xl font-semibold text-violet-700">{conversionRate}%</p><p className="text-[11px] text-slate-400">Won lead share</p></div></div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-3">{pipelineSummary.map(item=><div key={item.stage}><div className="mb-1 flex items-center justify-between text-xs"><span className="font-medium capitalize text-slate-600">{item.stage.replace("_"," ")}</span><span className="tabular-nums text-slate-500">{item.count}</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-violet-500" style={{width:leads.length?String((item.count/leads.length)*100)+"%":"0%"}}/></div></div>)}</div>
+                <div className="grid gap-3 sm:grid-cols-1"><div className="rounded-xl bg-slate-50 p-4"><p className="text-xs text-slate-500">Won lead budget total</p><p className="mt-2 text-xl font-semibold">{money(wonBudget)}</p><p className="mt-1 text-[11px] text-slate-400">Sum of maximum budgets recorded for won leads; not verified revenue.</p></div><div className="rounded-xl bg-slate-50 p-4"><p className="text-xs text-slate-500">Active pipeline</p><p className="mt-2 text-xl font-semibold">{leads.filter(lead=>!["won","lost"].includes(lead.status)).length}</p><p className="mt-1 text-[11px] text-slate-400">Leads not yet marked won or lost.</p></div></div>
+              </div>
+            </section>
             <div className="mt-7 grid gap-5 xl:grid-cols-[1.4fr_1fr]">
               <section className="rounded-2xl border border-slate-200 bg-white p-5"><div className="mb-5 flex items-center justify-between"><div><h3 className="font-semibold">Recent leads</h3><p className="mt-1 text-xs text-slate-400">Your latest client enquiries</p></div><button onClick={()=>setSection("Leads")} className="flex items-center gap-1 text-xs font-semibold text-violet-700">View all <ArrowUpRight size={14}/></button></div><LeadTable rows={visibleLeads.slice(0,5)}/></section>
               <section className="rounded-2xl border border-slate-200 bg-white p-5"><div className="mb-5"><h3 className="font-semibold">Property portfolio</h3><p className="mt-1 text-xs text-slate-400">Your recently added listings</p></div><div className="space-y-3">{visibleProperties.slice(0,5).map(p=><div key={p.id} className="flex items-center gap-3 rounded-xl bg-slate-50 p-3"><div className="grid h-10 w-10 place-items-center rounded-xl bg-white text-violet-600"><Home size={18}/></div><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{p.title}</p><p className="text-xs text-slate-400">{p.locality}, {p.city}</p></div><p className="text-xs font-semibold">{money(p.price_inr)}</p></div>)}{properties.length===0&&<Empty text="Your property listings will appear here."/>}</div></section>
