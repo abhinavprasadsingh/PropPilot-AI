@@ -129,10 +129,20 @@ export default function HomePage() {
   }
 
   async function updateLeadStatus(id: string, status: string) {
-    if (!supabase) return;
-    const { error } = await supabase.from("leads").update({ status }).eq("id", id);
+    if (!supabase || !session?.user) return;
+    const { error } = await supabase.from("leads").update({ status }).eq("id", id).eq("owner_id", session.user.id);
     if (error) setNotice(error.message);
     else { setLeads(current => current.map(l => l.id === id ? { ...l, status } : l)); setNotice("Lead status updated."); }
+  }
+
+  async function updatePropertyStatus(id: string, status: Property["status"]) {
+    if (!supabase || !session?.user) return;
+    const { error } = await supabase.from("properties").update({ status }).eq("id", id).eq("owner_id", session.user.id);
+    if (error) setNotice(error.message);
+    else {
+      setProperties(current => current.map(p => p.id === id ? { ...p, status } : p));
+      setNotice("Property availability updated.");
+    }
   }
 
   function openFollowUpModal() {
@@ -215,7 +225,7 @@ export default function HomePage() {
 
   async function completeFollowUp(id: string) {
     if (!supabase) return;
-    const { error } = await supabase.from("follow_ups").update({ completed_at: new Date().toISOString() }).eq("id", id);
+    const { error } = await supabase.from("follow_ups").update({ completed_at: new Date().toISOString() }).eq("id", id).eq("owner_id", session?.user?.id || "");
     if (error) setNotice(error.message);
     else { setFollowUps(current => current.map(f => f.id === id ? { ...f, completed_at: new Date().toISOString() } : f)); setNotice("Follow-up marked complete."); }
   }
@@ -320,7 +330,7 @@ export default function HomePage() {
             </div>
           </>}
           {section==="Leads"&&<section className="rounded-2xl border border-slate-200 bg-white p-5"><div className="mb-5 flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-semibold">Lead pipeline</h3><p className="mt-1 text-xs text-slate-400">{leads.length} contacts · update each lead as conversations progress</p></div><button type="button" onClick={exportLeadsCsv} disabled={leads.length===0} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-40">Export CSV</button></div>{visibleLeads.length===0?<Empty text="No leads yet. Add a lead to start your pipeline."/>:<div className="space-y-3">{visibleLeads.map(l=><div key={l.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 p-4"><div><p className="font-semibold">{l.full_name}</p><p className="mt-1 text-xs text-slate-500">{[l.email,l.phone,l.preferred_city].filter(Boolean).join(" · ")||"No contact details"} · {money(l.budget_max_inr)}</p></div><select aria-label={`Update ${l.full_name} status`} value={l.status} onChange={e=>void updateLeadStatus(l.id,e.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium capitalize">{["new","contacted","qualified","visit_scheduled","negotiation","won","lost"].map(v=><option key={v} value={v}>{v.replace("_"," ")}</option>)}</select></div>)}</div>}</section>}
-          {section==="Properties"&&<section className="rounded-2xl border border-slate-200 bg-white p-5"><h3 className="mb-5 font-semibold">Your listings</h3><div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{visibleProperties.map(p=><div key={p.id} className="rounded-2xl border border-slate-200 p-4"><div className="mb-4 flex h-28 items-center justify-center rounded-xl bg-gradient-to-br from-violet-50 to-slate-100 text-violet-400"><Building2 size={34}/></div><div className="flex items-start justify-between gap-2"><div><h4 className="font-semibold">{p.title}</h4><p className="mt-1 text-xs text-slate-500">{p.locality}, {p.city}</p></div><span className="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">{p.status}</span></div><div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500"><span>{p.bedrooms} BHK · {p.bathrooms ?? 1} bath · {p.property_type}</span><strong className="text-slate-800">{money(p.price_inr)}</strong></div>{p.area_sqft ? <p className="mt-2 text-xs text-slate-500">{p.area_sqft.toLocaleString("en-IN")} sq. ft.</p> : null}{p.description ? <p className="mt-2 line-clamp-3 text-xs leading-5 text-slate-500">{p.description}</p> : null}</div>)}{properties.length===0&&<Empty text="Add your first property to start building your portfolio."/>}</div></section>}
+          {section==="Properties"&&<section className="rounded-2xl border border-slate-200 bg-white p-5"><h3 className="mb-5 font-semibold">Your listings</h3><div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{visibleProperties.map(p=><div key={p.id} className="rounded-2xl border border-slate-200 p-4"><div className="mb-4 flex h-28 items-center justify-center rounded-xl bg-gradient-to-br from-violet-50 to-slate-100 text-violet-400"><Building2 size={34}/></div><div className="flex items-start justify-between gap-2"><div><h4 className="font-semibold">{p.title}</h4><p className="mt-1 text-xs text-slate-500">{p.locality}, {p.city}</p></div><select aria-label={`Update availability for ${p.title}`} value={p.status} onChange={e=>void updatePropertyStatus(p.id,e.target.value as Property["status"])} className="rounded-full border border-slate-200 bg-white px-2 py-1 text-[10px] font-semibold capitalize text-slate-600">{["available","reserved","sold","inactive"].map(status=><option key={status} value={status}>{status}</option>)}</select></div><div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500"><span>{p.bedrooms} BHK · {p.bathrooms ?? 1} bath · {p.property_type}</span><strong className="text-slate-800">{money(p.price_inr)}</strong></div>{p.area_sqft ? <p className="mt-2 text-xs text-slate-500">{p.area_sqft.toLocaleString("en-IN")} sq. ft.</p> : null}{p.description ? <p className="mt-2 line-clamp-3 text-xs leading-5 text-slate-500">{p.description}</p> : null}</div>)}{properties.length===0&&<Empty text="Add your first property to start building your portfolio."/>}</div></section>}
           {section==="Matches"&&<section className="rounded-2xl border border-slate-200 bg-white p-5">
             <div className="mb-5"><h3 className="font-semibold">Property recommendations</h3><p className="mt-1 text-xs text-slate-500">AI-assisted recommendations use saved lead preferences and your available listings. AI explanations are suggestions, not guarantees.</p></div>
             {leads.length===0||properties.filter(p=>p.status==="available").length===0?<Empty text="Add at least one lead and one available property to see matches."/>:<div className="space-y-5">{leads.map(lead=>{
