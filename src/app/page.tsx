@@ -32,7 +32,7 @@ export default function HomePage() {
   const [appointments, setAppointments] = useState<any[]>([]);
   const [followUps, setFollowUps] = useState<any[]>([]);
   const [search, setSearch] = useState("");
-  const [modal, setModal] = useState<"lead" | "property" | "appointment" | null>(null);
+  const [modal, setModal] = useState<"lead" | "property" | "appointment" | "followup" | null>(null);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const [authMode, setAuthMode] = useState<"signin" | "signup">("signin");
@@ -51,7 +51,6 @@ export default function HomePage() {
     if (l.data) setLeads(l.data as Lead[]);
     if (p.data) setProperties(p.data as Property[]);
     if (a.data) setAppointments(a.data);
-    if (arguments.length === 0) { /* keep workspace refresh atomic */ }
     const f = await supabase.from("follow_ups").select("*, leads(full_name)").order("due_at", { ascending: true }).limit(100);
     if (f.data) setFollowUps(f.data);
   }
