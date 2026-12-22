@@ -36,6 +36,8 @@ export default function HomePage() {
   const [draftChannel, setDraftChannel] = useState("whatsapp");
   const [draftMessage, setDraftMessage] = useState("");
   const [drafting, setDrafting] = useState(false);
+  const [aiMatches, setAiMatches] = useState<Record<string, { propertyId: string; reason: string }[]>>({});
+  const [aiMatchingLeadId, setAiMatchingLeadId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [modal, setModal] = useState<"lead" | "property" | "appointment" | "followup" | null>(null);
   const [saving, setSaving] = useState(false);
@@ -158,6 +160,29 @@ export default function HomePage() {
     }
   }
 
+  async function findAiMatches(leadId: string) {
+    if (!supabase) return;
+    setAiMatchingLeadId(leadId);
+    setNotice("");
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) throw new Error("Please sign in again.");
+      const response = await fetch("/api/ai/match", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ leadId }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not find AI matches.");
+      setAiMatches(current => ({ ...current, [leadId]: result.matches || [] }));
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not find AI matches.");
+    } finally {
+      setAiMatchingLeadId(null);
+    }
+  }
+
   async function addFollowUp(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault(); if (!supabase || !session?.user) return;
     const f = new FormData(e.currentTarget); setSaving(true); setNotice("");
@@ -274,10 +299,15 @@ export default function HomePage() {
           {section==="Leads"&&<section className="rounded-2xl border border-slate-200 bg-white p-5"><div className="mb-5"><h3 className="font-semibold">Lead pipeline</h3><p className="mt-1 text-xs text-slate-400">{leads.length} contacts · update each lead as conversations progress</p></div>{visibleLeads.length===0?<Empty text="No leads yet. Add a lead to start your pipeline."/>:<div className="space-y-3">{visibleLeads.map(l=><div key={l.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 p-4"><div><p className="font-semibold">{l.full_name}</p><p className="mt-1 text-xs text-slate-500">{[l.email,l.phone,l.preferred_city].filter(Boolean).join(" · ")||"No contact details"} · {money(l.budget_max_inr)}</p></div><select aria-label={`Update ${l.full_name} status`} value={l.status} onChange={e=>void updateLeadStatus(l.id,e.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium capitalize">{["new","contacted","qualified","visit_scheduled","negotiation","won","lost"].map(v=><option key={v} value={v}>{v.replace("_"," ")}</option>)}</select></div>)}</div>}</section>}
           {section==="Properties"&&<section className="rounded-2xl border border-slate-200 bg-white p-5"><h3 className="mb-5 font-semibold">Your listings</h3><div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{visibleProperties.map(p=><div key={p.id} className="rounded-2xl border border-slate-200 p-4"><div className="mb-4 flex h-28 items-center justify-center rounded-xl bg-gradient-to-br from-violet-50 to-slate-100 text-violet-400"><Building2 size={34}/></div><div className="flex items-start justify-between gap-2"><div><h4 className="font-semibold">{p.title}</h4><p className="mt-1 text-xs text-slate-500">{p.locality}, {p.city}</p></div><span className="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">{p.status}</span></div><div className="mt-4 flex justify-between border-t border-slate-100 pt-3 text-xs text-slate-500"><span>{p.bedrooms} BHK · {p.property_type}</span><strong className="text-slate-800">{money(p.price_inr)}</strong></div></div>)}{properties.length===0&&<Empty text="Add your first property to start building your portfolio."/>}</div></section>}
           {section==="Matches"&&<section className="rounded-2xl border border-slate-200 bg-white p-5">
-            <div className="mb-5"><h3 className="font-semibold">Property recommendations</h3><p className="mt-1 text-xs text-slate-500">Rule-based beta · ranks available listings against each lead’s saved requirements. This is not generative AI.</p></div>
+            <div className="mb-5"><h3 className="font-semibold">Property recommendations</h3><p className="mt-1 text-xs text-slate-500">AI-assisted recommendations use saved lead preferences and your available listings. AI explanations are suggestions, not guarantees.</p></div>
             {leads.length===0||properties.filter(p=>p.status==="available").length===0?<Empty text="Add at least one lead and one available property to see matches."/>:<div className="space-y-5">{leads.map(lead=>{
               const ranked=properties.filter(p=>p.status==="available").map(property=>({property,score:propertyMatchScore(lead,property)})).sort((a,b)=>b.score-a.score).slice(0,3);
-              return <div key={lead.id} className="rounded-xl border border-slate-100 p-4"><div className="mb-3"><p className="font-semibold">{lead.full_name}</p><p className="mt-1 text-xs text-slate-500">{[lead.preferred_city,lead.preferred_locality,lead.property_type,lead.bedrooms?lead.bedrooms+"+ BHK":null].filter(Boolean).join(" · ")||"No detailed preferences saved"}</p></div><div className="space-y-2">{ranked.map(({property,score})=><div key={property.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-slate-50 p-3"><div><p className="text-sm font-semibold">{property.title}</p><p className="mt-1 text-xs text-slate-500">{property.locality}, {property.city} · {property.bedrooms} BHK · {money(property.price_inr)}</p></div><div className="min-w-20 text-right"><p className="text-sm font-bold text-violet-700">{score}%</p><p className="text-[10px] text-slate-400">Fit score</p></div></div>)}</div></div>
+              const recommendations=aiMatches[lead.id] || [];
+              return <div key={lead.id} className="rounded-xl border border-slate-100 p-4">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-3"><div><p className="font-semibold">{lead.full_name}</p><p className="mt-1 text-xs text-slate-500">{[lead.preferred_city,lead.preferred_locality,lead.property_type,lead.bedrooms?lead.bedrooms+"+ BHK":null].filter(Boolean).join(" · ")||"No detailed preferences saved"}</p></div><button type="button" onClick={()=>void findAiMatches(lead.id)} disabled={aiMatchingLeadId!==null} className="rounded-lg bg-violet-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{aiMatchingLeadId===lead.id?"Finding matches…": "✦ Find AI matches"}</button></div>
+                {recommendations.length>0?<div className="mb-3 space-y-2"><p className="text-xs font-semibold uppercase tracking-wide text-violet-700">AI recommendations</p>{recommendations.map(match=>{const property=properties.find(p=>p.id===match.propertyId);if(!property)return null;return <div key={match.propertyId} className="rounded-lg border border-violet-100 bg-violet-50/50 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold">{property.title}</p><p className="text-xs font-semibold text-violet-700">{money(property.price_inr)}</p></div><p className="mt-1 text-xs text-slate-600">{property.locality}, {property.city} · {property.bedrooms} BHK · {property.property_type}</p><p className="mt-2 text-xs text-slate-600">{match.reason}</p></div>})}</div>:null}
+                <div className="space-y-2"><p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Basic fit scores</p>{ranked.map(({property,score})=><div key={property.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-slate-50 p-3"><div><p className="text-sm font-semibold">{property.title}</p><p className="mt-1 text-xs text-slate-500">{property.locality}, {property.city} · {property.bedrooms} BHK · {money(property.price_inr)}</p></div><div className="min-w-20 text-right"><p className="text-sm font-bold text-violet-700">{score}%</p><p className="text-[10px] text-slate-400">Rule-based fit</p></div></div>)}</div>
+              </div>
             })}</div>}
           </section>}
           {section==="Appointments"&&<section className="rounded-2xl border border-slate-200 bg-white p-5"><h3 className="mb-5 font-semibold">Appointments & site visits</h3>{appointments.length===0?<Empty text="No appointments yet. Schedule a visit once a lead is ready."/>:<div className="space-y-3">{appointments.map(a=><div key={a.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 p-4"><div><p className="text-sm font-semibold">{new Date(a.scheduled_at).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"})}</p><p className="mt-1 text-xs text-slate-600">{a.leads?.full_name||"Lead"} · {a.properties?.title||"Property"}</p><p className="mt-1 text-xs text-slate-500">{a.notes||"Property appointment"}</p></div><select aria-label={`Update appointment for ${a.leads?.full_name || "lead"}`} value={a.status} onChange={e=>void updateAppointmentStatus(a.id,e.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium capitalize">{["requested","confirmed","completed","cancelled","no_show"].map(v=><option key={v} value={v}>{v.replace("_"," ")}</option>)}</select></div>)}</div>}</section>}
