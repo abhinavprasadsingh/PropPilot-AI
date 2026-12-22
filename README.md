@@ -8,13 +8,15 @@ PropPilot AI brings property professionals' day-to-day work into one place: lead
 
 - Supabase email/password authentication
 - Private workspace backed by Supabase Row Level Security
-- Lead creation and editable lead pipeline stages (new, contacted, qualified, visit scheduled, negotiation, won, lost)
+- Lead creation, search, CSV export, and editable pipeline stages (new, contacted, qualified, visit scheduled, negotiation, won, lost)
 - Property listing creation and portfolio view
 - Site-visit scheduling linked to a lead and property, with editable requested / confirmed / completed / cancelled / no-show states
 - Follow-up reminders with WhatsApp, phone, email, or in-person channels and completion tracking
 - Optional AI follow-up message drafting through Groq (requires a server-side `GROQ_API_KEY`); only property preferences are sent, not lead contact details
 - Lead preference capture (city, locality, property type, bedrooms, and budget range)
-- Transparent rule-based lead-to-property fit scoring for available listings (matching beta)
+- Transparent rule-based lead-to-property fit scoring for available listings
+- AI-powered property recommendations with model-generated explanations (Groq; server-side key required)
+- Automatic lead activity timeline for lead creation/status changes, appointments, and follow-up events
 - Dashboard metrics for leads, available listings, appointments, and pipeline budgets
 - Responsive workspace UI
 
@@ -59,16 +61,17 @@ The app expects these Supabase tables in the `public` schema:
 - `properties`
 - `appointments`
 - `follow_ups`
+- `lead_activity`
 
 Enable Row Level Security and scope user-owned records to `auth.uid()`. Never put a Supabase service-role key or private API key in browser code or commit secrets to GitHub.
 
 ## Product roadmap
 
-- Generative AI-assisted lead-to-property recommendations and explanations
-- AI-assisted lead recommendation explanations and smart follow-up prioritisation
-- Analytics and team collaboration
+- Advanced conversion analytics and reporting
+- Team workspaces, roles, and collaboration
+- Calendar integrations and configurable reminders
 
-The current matching beta uses transparent, deterministic preference scoring. AI follow-up drafting uses Groq when `GROQ_API_KEY` is configured; otherwise the rest of the workspace continues to work. The API key must remain server-side and must never use a `NEXT_PUBLIC_` prefix.
+Rule-based fit scores and generative AI recommendations are presented separately. AI matching and AI follow-up drafting use Groq when `GROQ_API_KEY` is configured; otherwise the core workspace continues to work. The API key must remain server-side and must never use a `NEXT_PUBLIC_` prefix.
 
 ## Hackathon
 
