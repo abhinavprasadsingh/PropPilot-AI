@@ -1,0 +1,195 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { createClient } from "@/lib/supabase";
+import {
+  Activity, ArrowUpRight, Building2, CalendarDays, Check, ChevronDown,
+  CircleHelp, Command, Home, LayoutDashboard, LogOut, Plus, Search,
+  Settings2, Sparkles, Users, Wallet, X
+} from "lucide-react";
+
+type Lead = {
+  id: string; full_name: string; email: string | null; phone: string | null;
+  preferred_city: string | null; budget_max_inr: number | null; status: string;
+  created_at: string;
+};
+type Property = {
+  id: string; title: string; city: string; locality: string;
+  property_type: string; bedrooms: number; price_inr: number; status: string;
+};
+type Section = "Overview" | "Leads" | "Properties" | "Appointments";
+
+const money = (value: number | null | undefined) =>
+  value == null ? "—" : new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value);
+
+export default function HomePage() {
+  const supabase = useMemo(() => createClient(), []);
+  const [session, setSession] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [section, setSection] = useState<Section>("Overview");
+  const [leads, setLeads] = useState<Lead[]>([]);
+  const [properties, setProperties] = useState<Property[]>([]);
+  const [appointments, setAppointments] = useState<any[]>([]);
+  const [search, setSearch] = useState("");
+  const [modal, setModal] = useState<"lead" | "property" | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [authMode, setAuthMode] = useState<"signin" | "signup">("signin");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [fullName, setFullName] = useState("");
+
+  async function loadWorkspace() {
+    if (!supabase) return;
+    const [l, p, a] = await Promise.all([
+      supabase.from("leads").select("*").order("created_at", { ascending: false }).limit(100),
+      supabase.from("properties").select("*").order("created_at", { ascending: false }).limit(100),
+      supabase.from("appointments").select("*").order("scheduled_at", { ascending: true }).limit(100),
+    ]);
+    if (l.data) setLeads(l.data as Lead[]);
+    if (p.data) setProperties(p.data as Property[]);
+    if (a.data) setAppointments(a.data);
+  }
+
+  useEffect(() => {
+    if (!supabase) { setLoading(false); return; }
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setLoading(false);
+      if (data.session) void loadWorkspace();
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
+      setSession(next);
+      if (next) void loadWorkspace();
+      else { setLeads([]); setProperties([]); setAppointments([]); }
+    });
+    return () => listener.subscription.unsubscribe();
+  }, [supabase]);
+
+  async function authenticate(e: React.FormEvent) {
+    e.preventDefault();
+    if (!supabase) return;
+    setSaving(true); setNotice("");
+    const result = authMode === "signup"
+      ? await supabase.auth.signUp({ email, password, options: { data: { full_name: fullName } } })
+      : await supabase.auth.signInWithPassword({ email, password });
+    setSaving(false);
+    if (result.error) setNotice(result.error.message);
+    else if (authMode === "signup" && !result.data.session) setNotice("Account created. Check your email to confirm, then sign in.");
+    else setNotice("Welcome to PropPilot AI.");
+  }
+
+  async function addLead(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault(); if (!supabase || !session?.user) return;
+    const f = new FormData(e.currentTarget); setSaving(true);
+    const { error } = await supabase.from("leads").insert({
+      owner_id: session.user.id, full_name: String(f.get("name")),
+      email: String(f.get("email") || "") || null, phone: String(f.get("phone") || "") || null,
+      preferred_city: String(f.get("city") || "") || null,
+      budget_max_inr: f.get("budget") ? Number(f.get("budget")) : null,
+      status: "new", source: "manual",
+    });
+    setSaving(false);
+    if (error) setNotice(error.message);
+    else { setModal(null); setNotice("Lead added successfully."); await loadWorkspace(); }
+  }
+
+  async function addProperty(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault(); if (!supabase || !session?.user) return;
+    const f = new FormData(e.currentTarget); setSaving(true);
+    const { error } = await supabase.from("properties").insert({
+      owner_id: session.user.id, title: String(f.get("title")), city: String(f.get("city")),
+      locality: String(f.get("locality")), property_type: String(f.get("type")),
+      bedrooms: Number(f.get("bedrooms")), price_inr: Number(f.get("price")), status: "available",
+    });
+    setSaving(false);
+    if (error) setNotice(error.message);
+    else { setModal(null); setNotice("Property added successfully."); await loadWorkspace(); }
+  }
+
+  const visibleLeads = leads.filter(x => [x.full_name, x.email, x.phone, x.preferred_city].join(" ").toLowerCase().includes(search.toLowerCase()));
+  const visibleProperties = properties.filter(x => [x.title, x.city, x.locality].join(" ").toLowerCase().includes(search.toLowerCase()));
+
+  if (loading) return <main className="grid min-h-screen place-items-center text-sm text-slate-500">Preparing your workspace…</main>;
+
+  if (!supabase) return <main className="grid min-h-screen place-items-center p-6"><div className="max-w-lg rounded-3xl border bg-white p-8 shadow-sm"><div className="mb-3 flex items-center gap-2 font-semibold"><Sparkles className="text-violet-600"/> PropPilot AI</div><h1 className="text-2xl font-semibold">Connect your workspace</h1><p className="mt-3 text-sm leading-6 text-slate-600">Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY to your Vercel environment variables, then redeploy.</p></div></main>;
+
+  if (!session) return (
+    <main className="flex min-h-screen items-center justify-center bg-[#f7f8fb] p-5">
+      <div className="grid w-full max-w-5xl overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-xl md:grid-cols-2">
+        <section className="relative hidden min-h-[560px] flex-col justify-between overflow-hidden bg-[#17243b] p-10 text-white md:flex">
+          <div className="absolute -right-24 -top-20 h-80 w-80 rounded-full bg-violet-500/20 blur-3xl"/>
+          <div className="relative flex items-center gap-3"><div className="rounded-xl bg-white/10 p-2"><Building2 size={22}/></div><span className="text-lg font-semibold tracking-tight">PropPilot<span className="text-violet-300"> AI</span></span></div>
+          <div className="relative"><p className="mb-4 text-xs font-semibold uppercase tracking-[.25em] text-violet-300">Your real estate command centre</p><h1 className="max-w-md text-4xl font-semibold leading-tight">Make every property opportunity count.</h1><p className="mt-5 max-w-sm text-sm leading-7 text-slate-300">Bring your leads, listings and client relationships into one focused workspace.</p></div>
+          <p className="relative text-xs text-slate-400">Built for the way India moves real estate.</p>
+        </section>
+        <section className="p-7 sm:p-12">
+          <div className="mb-10 flex items-center gap-2 font-semibold md:hidden"><Building2 className="text-violet-600"/> PropPilot AI</div>
+          <p className="text-sm font-medium text-violet-600">WELCOME TO PROP PILOT</p>
+          <h2 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">{authMode === "signin" ? "Sign in to your workspace" : "Create your workspace"}</h2>
+          <p className="mt-3 text-sm text-slate-500">Manage your real estate business with clarity.</p>
+          <form onSubmit={authenticate} className="mt-8 space-y-4">
+            {authMode === "signup" && <label className="block text-sm font-medium">Full name<input required value={fullName} onChange={e=>setFullName(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-violet-500" placeholder="Your name"/></label>}
+            <label className="block text-sm font-medium">Email address<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-violet-500" placeholder="you@company.com"/></label>
+            <label className="block text-sm font-medium">Password<input required minLength={6} type="password" value={password} onChange={e=>setPassword(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-violet-500" placeholder="At least 6 characters"/></label>
+            <button disabled={saving} className="w-full rounded-xl bg-violet-600 py-3.5 font-semibold text-white transition hover:bg-violet-700 disabled:opacity-60">{saving ? "Please wait…" : authMode === "signin" ? "Sign in" : "Create account"}</button>
+          </form>
+          {notice && <p className="mt-4 rounded-xl bg-violet-50 p-3 text-sm text-violet-800">{notice}</p>}
+          <p className="mt-7 text-center text-sm text-slate-500">{authMode === "signin" ? "New to PropPilot?" : "Already have an account?"} <button onClick={()=>{setAuthMode(authMode==="signin"?"signup":"signin");setNotice("");}} className="font-semibold text-violet-700">{authMode==="signin"?"Create an account":"Sign in"}</button></p>
+          <p className="mt-10 text-center text-xs text-slate-400">Your workspace is private and protected by Supabase authentication.</p>
+        </section>
+      </div>
+    </main>
+  );
+
+  const nav: { name: Section; icon: any }[] = [
+    {name:"Overview",icon:LayoutDashboard},{name:"Leads",icon:Users},{name:"Properties",icon:Building2},{name:"Appointments",icon:CalendarDays}
+  ];
+
+  return (
+    <main className="min-h-screen bg-[#f7f8fb] text-slate-800">
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-slate-200 bg-white px-5 py-6 lg:flex">
+        <div className="flex items-center gap-3 px-2"><div className="rounded-xl bg-violet-100 p-2.5 text-violet-700"><Building2 size={21}/></div><div><p className="font-bold tracking-tight">PropPilot <span className="text-violet-600">AI</span></p><p className="text-[10px] font-semibold tracking-[.18em] text-slate-400">REAL ESTATE OS</p></div></div>
+        <p className="mb-3 mt-12 px-3 text-[10px] font-bold tracking-[.2em] text-slate-400">WORKSPACE</p>
+        <nav className="space-y-1">{nav.map(item=><button key={item.name} onClick={()=>setSection(item.name)} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium transition ${section===item.name?"bg-violet-50 text-violet-700":"text-slate-500 hover:bg-slate-50 hover:text-slate-900"}`}><item.icon size={18}/>{item.name}{item.name==="Leads"&&<span className="ml-auto rounded-full bg-white px-2 py-0.5 text-xs text-slate-500">{leads.length}</span>}</button>)}</nav>
+        <div className="mt-auto rounded-2xl bg-[#f6f3ff] p-4"><div className="mb-2 flex items-center gap-2 text-violet-700"><Sparkles size={16}/><span className="text-xs font-bold">PROP PILOT AI</span></div><p className="text-xs leading-5 text-slate-600">Your client relationships, organised in one place.</p></div>
+        <button onClick={()=>supabase.auth.signOut()} className="mt-5 flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-500 hover:bg-slate-50"><LogOut size={17}/> Sign out</button>
+      </aside>
+
+      <div className="lg:pl-64">
+        <header className="sticky top-0 z-10 flex h-[76px] items-center justify-between border-b border-slate-200 bg-white/90 px-5 backdrop-blur sm:px-9">
+          <div><p className="text-xs text-slate-400">Workspace / {section}</p><h1 className="mt-1 text-lg font-semibold">{section==="Overview"?"Good to see you again":section}</h1></div>
+          <div className="flex items-center gap-3"><div className="hidden items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-400 sm:flex"><Search size={14}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search workspace…" className="w-36 bg-transparent outline-none"/></div><div className="grid h-9 w-9 place-items-center rounded-full bg-violet-100 text-xs font-bold text-violet-700">{session.user.email?.slice(0,1).toUpperCase()}</div><button onClick={()=>supabase.auth.signOut()} title="Sign out" className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"><LogOut size={17}/></button></div>
+        </header>
+        <div className="mx-auto max-w-7xl p-5 sm:p-9">
+          {notice && <div className="mb-5 flex items-center justify-between rounded-xl border border-violet-100 bg-violet-50 px-4 py-3 text-sm text-violet-800">{notice}<button onClick={()=>setNotice("")}><X size={16}/></button></div>}
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-4"><div><p className="text-sm text-slate-500">Here’s what’s happening with your business.</p><h2 className="mt-1 text-2xl font-semibold tracking-tight">{section==="Overview"?"Business overview":section+" workspace"}</h2></div><div className="flex gap-2">{(section==="Overview"||section==="Leads")&&<button onClick={()=>setModal("lead")} className="flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-violet-700"><Plus size={16}/> Add lead</button>}{(section==="Overview"||section==="Properties")&&<button onClick={()=>setModal("property")} className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"><Plus size={16}/> Add property</button>}</div></div>
+          {section==="Overview" && <>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              {[{label:"Total leads",value:leads.length,sub:"People in your pipeline",icon:Users},{label:"Active listings",value:properties.filter(p=>p.status==="available").length,sub:"Properties available",icon:Building2},{label:"Appointments",value:appointments.filter(a=>!["cancelled","completed"].includes(a.status)).length,sub:"Upcoming or requested",icon:CalendarDays},{label:"Pipeline value",value:money(leads.reduce((s,l)=>s+Number(l.budget_max_inr||0),0)),sub:"Combined lead budgets",icon:Wallet}].map((c,i)=><div key={c.label} className="rounded-2xl border border-slate-200 bg-white p-5"><div className="flex items-center justify-between"><span className="text-sm text-slate-500">{c.label}</span><span className="rounded-xl bg-violet-50 p-2.5 text-violet-600"><c.icon size={18}/></span></div><p className="mt-5 text-2xl font-semibold tracking-tight">{c.value}</p><p className="mt-1 text-xs text-slate-400">{c.sub}</p></div>)}
+            </div>
+            <div className="mt-7 grid gap-5 xl:grid-cols-[1.4fr_1fr]">
+              <section className="rounded-2xl border border-slate-200 bg-white p-5"><div className="mb-5 flex items-center justify-between"><div><h3 className="font-semibold">Recent leads</h3><p className="mt-1 text-xs text-slate-400">Your latest client enquiries</p></div><button onClick={()=>setSection("Leads")} className="flex items-center gap-1 text-xs font-semibold text-violet-700">View all <ArrowUpRight size={14}/></button></div><LeadTable rows={visibleLeads.slice(0,5)}/></section>
+              <section className="rounded-2xl border border-slate-200 bg-white p-5"><div className="mb-5"><h3 className="font-semibold">Property portfolio</h3><p className="mt-1 text-xs text-slate-400">Your recently added listings</p></div><div className="space-y-3">{visibleProperties.slice(0,5).map(p=><div key={p.id} className="flex items-center gap-3 rounded-xl bg-slate-50 p-3"><div className="grid h-10 w-10 place-items-center rounded-xl bg-white text-violet-600"><Home size={18}/></div><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{p.title}</p><p className="text-xs text-slate-400">{p.locality}, {p.city}</p></div><p className="text-xs font-semibold">{money(p.price_inr)}</p></div>)}{properties.length===0&&<Empty text="Your property listings will appear here."/>}</div></section>
+            </div>
+          </>}
+          {section==="Leads"&&<section className="rounded-2xl border border-slate-200 bg-white p-5"><div className="mb-5"><h3 className="font-semibold">Lead pipeline</h3><p className="mt-1 text-xs text-slate-400">{leads.length} contacts in your workspace</p></div><LeadTable rows={visibleLeads}/></section>}
+          {section==="Properties"&&<section className="rounded-2xl border border-slate-200 bg-white p-5"><h3 className="mb-5 font-semibold">Your listings</h3><div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{visibleProperties.map(p=><div key={p.id} className="rounded-2xl border border-slate-200 p-4"><div className="mb-4 flex h-28 items-center justify-center rounded-xl bg-gradient-to-br from-violet-50 to-slate-100 text-violet-400"><Building2 size={34}/></div><div className="flex items-start justify-between gap-2"><div><h4 className="font-semibold">{p.title}</h4><p className="mt-1 text-xs text-slate-500">{p.locality}, {p.city}</p></div><span className="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">{p.status}</span></div><div className="mt-4 flex justify-between border-t border-slate-100 pt-3 text-xs text-slate-500"><span>{p.bedrooms} BHK · {p.property_type}</span><strong className="text-slate-800">{money(p.price_inr)}</strong></div></div>)}{properties.length===0&&<Empty text="Add your first property to start building your portfolio."/>}</div></section>}
+          {section==="Appointments"&&<section className="rounded-2xl border border-slate-200 bg-white p-5"><h3 className="mb-5 font-semibold">Appointments & site visits</h3>{appointments.length===0?<Empty text="No appointments yet. Schedule a visit once a lead is ready."/>:<div className="space-y-3">{appointments.map(a=><div key={a.id} className="flex items-center justify-between rounded-xl bg-slate-50 p-4"><div><p className="text-sm font-semibold">{new Date(a.scheduled_at).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"})}</p><p className="mt-1 text-xs text-slate-500">{a.notes||"Property appointment"}</p></div><span className="rounded-full bg-violet-50 px-3 py-1 text-xs text-violet-700">{a.status}</span></div>)}</div>}</section>}
+          <footer className="mt-9 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400"><span>© 2026 PropPilot AI · Built for India's real estate teams</span><span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-emerald-500"/> Workspace connected</span></footer>
+        </div>
+      </div>
+
+      {modal && <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/40 p-4"><form onSubmit={modal==="lead"?addLead:addProperty} className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl"><div className="mb-5 flex items-center justify-between"><div><h3 className="text-lg font-semibold">Add {modal==="lead"?"a lead":"a property"}</h3><p className="mt-1 text-xs text-slate-500">Details are saved to your private workspace.</p></div><button type="button" onClick={()=>setModal(null)} className="rounded-lg p-2 hover:bg-slate-100"><X size={18}/></button></div>{modal==="lead"?<div className="grid gap-4 sm:grid-cols-2"><Field label="Full name" name="name" required/><Field label="Email" name="email" type="email"/><Field label="Phone" name="phone"/><Field label="Preferred city" name="city"/><Field label="Maximum budget (₹)" name="budget" type="number"/></div>:<div className="grid gap-4 sm:grid-cols-2"><div className="sm:col-span-2"><Field label="Property title" name="title" required/></div><Field label="City" name="city" required/><Field label="Locality" name="locality" required/><label className="text-sm font-medium">Property type<select name="type" className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-3 text-sm"><option value="apartment">Apartment</option><option value="villa">Villa</option><option value="plot">Plot</option><option value="commercial">Commercial</option></select></label><Field label="Bedrooms" name="bedrooms" type="number" required/><Field label="Price (₹)" name="price" type="number" required/></div>}<div className="mt-6 flex justify-end gap-2"><button type="button" onClick={()=>setModal(null)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm">Cancel</button><button disabled={saving} className="rounded-xl bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60">{saving?"Saving…":"Save"}</button></div></form></div>}
+    </main>
+  );
+}
+
+function Field({label,name,type="text",required=false}:{label:string;name:string;type?:string;required?:boolean}) {
+  return <label className="block text-sm font-medium">{label}<input name={name} type={type} required={required} min={type==="number"?0:undefined} className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-3 text-sm outline-none focus:border-violet-500"/></label>;
+}
+function Empty({text}:{text:string}) { return <div className="rounded-xl border border-dashed border-slate-200 px-5 py-10 text-center text-sm text-slate-400">{text}</div>; }
+function LeadTable({rows}:{rows:Lead[]}) {
+  if (!rows.length) return <Empty text="No leads yet. Add a lead to start your pipeline."/>;
+  return <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="text-[11px] uppercase tracking-wide text-slate-400"><tr><th className="pb-3 font-semibold">Lead</th><th className="pb-3 font-semibold">Location</th><th className="pb-3 font-semibold">Budget</th><th className="pb-3 font-semibold">Status</th></tr></thead><tbody className="divide-y divide-slate-100">{rows.map(l=><tr key={l.id}><td className="py-3 pr-3"><p className="font-semibold text-slate-700">{l.full_name}</p><p className="mt-0.5 text-xs text-slate-400">{l.email||l.phone||"No contact details"}</p></td><td className="py-3 pr-3 text-xs text-slate-500">{l.preferred_city||"—"}</td><td className="py-3 pr-3 text-xs text-slate-600">{money(l.budget_max_inr)}</td><td className="py-3"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold capitalize text-slate-600">{l.status.replace("_"," ")}</span></td></tr>)}</tbody></table></div>;
+}
