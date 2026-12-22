@@ -18,6 +18,8 @@ PropPilot AI brings property professionals' day-to-day work into one place: lead
 - AI-powered property recommendations with model-generated explanations (Groq; server-side key required)
 - Automatic lead activity timeline for lead creation/status changes, appointments, and follow-up events
 - Dashboard metrics for leads, available listings, appointments, and pipeline budgets
+- Lead pipeline insights showing stage counts, won-lead share, active pipeline size, and won-lead budget totals (budget estimates, not booked revenue)
+- Mobile-friendly workspace search across leads and properties
 - Responsive workspace UI
 
 ## Technology
