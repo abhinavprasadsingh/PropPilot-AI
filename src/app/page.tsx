@@ -23,7 +23,7 @@ type Section = "Overview" | "Leads" | "Properties" | "Matches" | "Appointments" 
 
 function csvCell(value: unknown) {
   const text = value == null ? "" : String(value);
-  const safeText = typeof value === "string" && /^[=+@-\t\r]/.test(text) ? "'" + text : text;
+  const safeText = typeof value === "string" && /^[=+\-@\t\r]/.test(text) ? "'" + text : text;
   return '"' + safeText.replace(/"/g, '""') + '"';
 }
 
