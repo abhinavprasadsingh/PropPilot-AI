@@ -21,6 +21,12 @@ type Property = {
 };
 type Section = "Overview" | "Leads" | "Properties" | "Matches" | "Appointments" | "Follow-ups" | "Activity";
 
+function csvCell(value: unknown) {
+  const text = value == null ? "" : String(value);
+  const safeText = typeof value === "string" && /^[=+@-\t\r]/.test(text) ? "'" + text : text;
+  return '"' + safeText.replace(/"/g, '""') + '"';
+}
+
 const money = (value: number | null | undefined) =>
   value == null ? "—" : new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value);
 
@@ -267,10 +273,7 @@ export default function HomePage() {
   function exportLeadsCsv() {
     const columns = ["Name", "Email", "Phone", "Preferred city", "Preferred locality", "Property type", "Bedrooms", "Minimum budget INR", "Maximum budget INR", "Status", "Created at"];
     const rows = leads.map(lead => [lead.full_name, lead.email, lead.phone, lead.preferred_city, lead.preferred_locality, lead.property_type, lead.bedrooms, lead.budget_min_inr, lead.budget_max_inr, lead.status, lead.created_at]);
-    const csv = [columns, ...rows].map(row => row.map(value => {
-      const text = value == null ? "" : String(value);
-      return '"' + text.replace(/"/g, '""') + '"';
-    }).join(",")).join("\r\n");
+    const csv = [columns, ...rows].map(row => row.map(csvCell).join(",")).join("\r\n");
     const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -283,11 +286,8 @@ export default function HomePage() {
   function exportPropertiesCsv() {
     const columns = ["Title", "City", "Locality", "Property type", "Bedrooms", "Bathrooms", "Area sq ft", "Price INR", "Availability", "Description"];
     const rows = properties.map(property => [property.title, property.city, property.locality, property.property_type, property.bedrooms, property.bathrooms, property.area_sqft, property.price_inr, property.status, property.description]);
-    const csv = [columns, ...rows].map(row => row.map(value => {
-      const text = value == null ? "" : String(value);
-      return '"' + text.replace(/"/g, '""') + '"';
-    }).join(",")).join("\\r\\n");
-    const blob = new Blob(["\\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
+    const csv = [columns, ...rows].map(row => row.map(csvCell).join(",")).join("\r\n");
+    const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
