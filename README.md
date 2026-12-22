@@ -12,6 +12,7 @@ PropPilot AI brings property professionals' day-to-day work into one place: lead
 - Property listing creation and portfolio view
 - Site-visit scheduling linked to a lead and property, with editable requested / confirmed / completed / cancelled / no-show states
 - Follow-up reminders with WhatsApp, phone, email, or in-person channels and completion tracking
+- Optional AI follow-up message drafting through Groq (requires a server-side `GROQ_API_KEY`); only property preferences are sent, not lead contact details
 - Lead preference capture (city, locality, property type, bedrooms, and budget range)
 - Transparent rule-based lead-to-property fit scoring for available listings (matching beta)
 - Dashboard metrics for leads, available listings, appointments, and pipeline budgets
@@ -64,10 +65,10 @@ Enable Row Level Security and scope user-owned records to `auth.uid()`. Never pu
 ## Product roadmap
 
 - Generative AI-assisted lead-to-property recommendations and explanations
-- AI-assisted follow-up message drafting and smart prioritisation
+- AI-assisted lead recommendation explanations and smart follow-up prioritisation
 - Analytics and team collaboration
 
-The current matching beta uses transparent, deterministic preference scoring. It is not generative AI. AI message generation and model-powered recommendations remain roadmap items until a model provider is configured and verified.
+The current matching beta uses transparent, deterministic preference scoring. AI follow-up drafting uses Groq when `GROQ_API_KEY` is configured; otherwise the rest of the workspace continues to work. The API key must remain server-side and must never use a `NEXT_PUBLIC_` prefix.
 
 ## Hackathon
 
