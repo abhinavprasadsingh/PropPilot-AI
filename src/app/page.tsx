@@ -43,7 +43,7 @@ export default function HomePage() {
 
   async function loadWorkspace() {
     if (!supabase) return;
-    const [l, p, a] = await Promise.all([
+    const [l, p, a, f] = await Promise.all([
       supabase.from("leads").select("*").order("created_at", { ascending: false }).limit(100),
       supabase.from("properties").select("*").order("created_at", { ascending: false }).limit(100),
       supabase.from("appointments").select("*, leads(full_name), properties(title)").order("scheduled_at", { ascending: true }).limit(100),
@@ -52,7 +52,6 @@ export default function HomePage() {
     if (l.data) setLeads(l.data as Lead[]);
     if (p.data) setProperties(p.data as Property[]);
     if (a.data) setAppointments(a.data);
-    const f = await supabase.from("follow_ups").select("*, leads(full_name)").order("due_at", { ascending: true }).limit(100);
     if (f.data) setFollowUps(f.data);
   }
 
@@ -66,7 +65,7 @@ export default function HomePage() {
     const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
       setSession(next);
       if (next) void loadWorkspace();
-      else { setLeads([]); setProperties([]); setAppointments([]); }
+      else { setLeads([]); setProperties([]); setAppointments([]); setFollowUps([]); }
     });
     return () => listener.subscription.unsubscribe();
   }, [supabase]);
