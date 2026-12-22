@@ -9,8 +9,8 @@ PropPilot AI brings property professionals' day-to-day work into one place: lead
 - Supabase email/password authentication
 - Private workspace backed by Supabase Row Level Security
 - Lead creation, search, CSV export, and editable pipeline stages (new, contacted, qualified, visit scheduled, negotiation, won, lost)
-- Property listing creation and portfolio view
-- Site-visit scheduling linked to a lead and property, with editable requested / confirmed / completed / cancelled / no-show states
+- Property listing creation, editing, availability controls (available / reserved / sold / inactive), portfolio search/filtering, and CSV export
+- Site-visit scheduling linked to a lead and property, with editable requested / confirmed / completed / cancelled / no-show states and appointment status filtering
 - Follow-up reminders with WhatsApp, phone, email, or in-person channels and completion tracking
 - Optional AI follow-up message drafting through Groq (requires a server-side `GROQ_API_KEY`); only property preferences are sent, not lead contact details
 - Lead preference capture (city, locality, property type, bedrooms, and budget range)
