@@ -1,6 +1,99 @@
 @import "tailwindcss";
 
-:root { color-scheme: light; }
+:root {
+  color-scheme: dark;
+  --pp-bg: #070b16;
+  --pp-panel: rgba(15, 23, 42, .76);
+  --pp-line: rgba(148, 163, 184, .16);
+  --pp-muted: #94a3b8;
+  --pp-accent: #a78bfa;
+}
 * { box-sizing: border-box; }
-body { margin: 0; background: #f7f8fa; color: #182230; font-family: Arial, Helvetica, sans-serif; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 12% 4%, rgba(99,102,241,.18), transparent 34rem),
+    radial-gradient(ellipse at 88% 18%, rgba(14,165,233,.12), transparent 32rem),
+    linear-gradient(145deg, #070b16 0%, #0b1222 52%, #090e1c 100%);
+  color: #e5edf9;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: .18;
+  background-image: linear-gradient(rgba(148,163,184,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.06) 1px, transparent 1px);
+  background-size: 54px 54px;
+  mask-image: linear-gradient(to bottom, black, transparent 78%);
+}
 button, input, select, textarea { font: inherit; }
+button { transition: transform .22s ease, box-shadow .22s ease, background-color .22s ease, border-color .22s ease; }
+button:not(:disabled):hover { transform: translateY(-1px); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #a78bfa; outline-offset: 3px; }
+
+/* PropPilot's cinematic workspace skin — keeps existing app flows and data intact. */
+main { animation: pp-page-in .7s cubic-bezier(.2,.75,.2,1) both; }
+main [class*="rounded-2xl"][class*="border"],
+main [class*="rounded-3xl"][class*="border"] {
+  border-color: var(--pp-line) !important;
+  box-shadow: 0 18px 60px rgba(0,0,0,.18);
+}
+main [class*="bg-white"] {
+  background: linear-gradient(145deg, rgba(19,29,49,.94), rgba(12,19,35,.94)) !important;
+  color: #e5edf9 !important;
+}
+main [class*="bg-slate-50"] { background: rgba(30,41,59,.52) !important; }
+main [class*="bg-slate-100"] { background: rgba(51,65,85,.55) !important; }
+main [class*="border-slate-100"], main [class*="border-slate-200"] { border-color: var(--pp-line) !important; }
+main [class*="text-slate-900"], main [class*="text-slate-800"], main [class*="text-slate-700"] { color: #e5edf9 !important; }
+main [class*="text-slate-600"], main [class*="text-slate-500"] { color: #a8b6ca !important; }
+main [class*="text-slate-400"] { color: #8292aa !important; }
+main [class*="bg-violet-600"] {
+  background: linear-gradient(110deg, #7c3aed, #4f46e5 58%, #2563eb) !important;
+  box-shadow: 0 8px 26px rgba(99,102,241,.24);
+}
+main [class*="bg-violet-50"] { background: rgba(124,58,237,.13) !important; }
+main [class*="border-violet-100"] { border-color: rgba(167,139,250,.24) !important; }
+main [class*="text-violet-700"], main [class*="text-violet-600"] { color: #c4b5fd !important; }
+main input, main select, main textarea {
+  color: #e5edf9 !important;
+  background-color: rgba(7,13,27,.72) !important;
+  border-color: rgba(148,163,184,.2) !important;
+}
+main input::placeholder, main textarea::placeholder { color: #718096; }
+main option { background: #111c30; color: #e5edf9; }
+main table th { color: #94a3b8; }
+main table td { color: #dbe5f4; }
+main [class*="rounded-xl"][class*="border"]:hover,
+main [class*="rounded-2xl"][class*="border"]:hover {
+  border-color: rgba(167,139,250,.38) !important;
+  transition: border-color .25s ease, box-shadow .25s ease, transform .25s ease;
+}
+main [class*="rounded-xl"][class*="border"]:hover { box-shadow: 0 10px 32px rgba(0,0,0,.18); }
+main .shadow-xl, main .shadow-2xl { box-shadow: 0 30px 90px rgba(0,0,0,.42) !important; }
+main [class*="bg-[#17243b]"] {
+  background:
+    radial-gradient(circle at 80% 18%, rgba(139,92,246,.38), transparent 18rem),
+    radial-gradient(circle at 10% 90%, rgba(14,165,233,.18), transparent 20rem),
+    linear-gradient(145deg, #111b32, #080e1c) !important;
+}
+main section { animation: pp-rise .55s cubic-bezier(.2,.75,.2,1) both; }
+main section:nth-of-type(2) { animation-delay: 70ms; }
+main section:nth-of-type(3) { animation-delay: 120ms; }
+main section:nth-of-type(4) { animation-delay: 170ms; }
+main button:disabled { cursor: not-allowed; }
+main [class*="bg-gradient-to-br"] { background-size: 180% 180%; animation: pp-gradient 12s ease infinite; }
+main footer { border-top: 1px solid var(--pp-line); padding-top: 1rem; }
+::selection { color: white; background: rgba(124,58,237,.55); }
+
+@keyframes pp-page-in { from { opacity: 0; filter: blur(8px); } to { opacity: 1; filter: blur(0); } }
+@keyframes pp-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes pp-gradient { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
