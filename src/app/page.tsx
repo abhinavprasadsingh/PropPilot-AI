@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase";
 import {
   Activity, ArrowUpRight, Building2, CalendarDays, Check, ChevronDown, Clock,
   CircleHelp, Command, Home, LayoutDashboard, LogOut, Plus, Search,
-  Settings2, Sparkles, Target, Users, Wallet, X
+  MapPin, Settings2, Sparkles, Target, Users, Wallet, X
 } from "lucide-react";
 
 type Lead = {
