@@ -75,6 +75,10 @@ Enable Row Level Security and scope user-owned records to `auth.uid()`. Never pu
 
 Rule-based fit scores and generative AI recommendations are presented separately. AI matching and AI follow-up drafting use Groq when `GROQ_API_KEY` is configured; otherwise the core workspace continues to work. The API key must remain server-side and must never use a `NEXT_PUBLIC_` prefix.
 
+## Demo and reviewer guide
+
+See [`docs/HACKATHON_DEMO.md`](docs/HACKATHON_DEMO.md) for a repeatable product walkthrough, configuration notes, and a final reviewer checklist.
+
 ## Hackathon
 
 Built for the AiChargeLabs Kepler Hackathon — First Orbit (2026).
