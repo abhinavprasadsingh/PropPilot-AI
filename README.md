@@ -1,37 +1,41 @@
 # PropPilot AI
 
-**Your intelligent real estate workspace for India's property market.**
+**A calmer way to manage property enquiries, clients and the next step.**
 
-PropPilot AI brings property professionals' day-to-day work into one place: lead tracking, property listings, client budgets, and appointment visibility.
+Buying or selling a home is personal. But for the people helping make it happen, the work can get scattered across chats, spreadsheets, notes and calendars. A promising enquiry gets buried. A viewing is arranged, but nobody follows up. A suitable property is available, but the right client is hard to find.
 
-## Current product
+PropPilot AI brings those everyday details into one workspace, so real-estate professionals can spend less time chasing information and more time looking after people.
 
-- Supabase email/password authentication
-- Private workspace backed by Supabase Row Level Security
-- Lead creation, search, CSV export, and editable pipeline stages (new, contacted, qualified, visit scheduled, negotiation, won, lost)
-- Property listing creation, editing, availability controls (available / reserved / sold / inactive), portfolio search/filtering, and CSV export
-- Site-visit scheduling linked to a lead and property, with editable requested / confirmed / completed / cancelled / no-show states and appointment status filtering
-- Follow-up reminders with WhatsApp, phone, email, or in-person channels and completion tracking
-- Optional AI follow-up message drafting through Groq (requires a server-side `GROQ_API_KEY`); only property preferences are sent, not lead contact details
-- Lead preference capture (city, locality, property type, bedrooms, and budget range)
-- Transparent rule-based lead-to-property fit scoring for available listings
-- AI-powered property recommendations with model-generated explanations (Groq; server-side key required)
-- Automatic lead activity timeline for lead creation/status changes, appointments, and follow-up events
-- Dashboard metrics for leads, available listings, appointments, and pipeline budgets
-- Lead pipeline insights showing stage counts, won-lead share, active pipeline size, and won-lead budget totals (budget estimates, not booked revenue)
-- Mobile-friendly workspace search across leads and properties
-- Responsive workspace UI
+**Live app:** https://proppilot-ai-web.vercel.app  
+**Hackathon demo guide:** [docs/HACKATHON_DEMO.md](docs/HACKATHON_DEMO.md)
+
+## What you can do with PropPilot
+
+- **Keep every client conversation moving.** Add enquiries, capture what a client is looking for, and follow their progress from first contact to a closed deal.
+- **Keep property information close at hand.** Maintain listings, update availability, and search your portfolio without digging through separate files.
+- **Find a more relevant shortlist.** Compare a client's location, property type, bedroom and budget preferences with available listings. The fit score is transparent and rule-based; optional AI recommendations add a plain-language explanation.
+- **Make viewings easier to coordinate.** Schedule a visit against the right client and property, then keep its status up to date.
+- **Remember the human follow-through.** Set WhatsApp, phone, email or in-person reminders, and mark them complete when the conversation has happened.
+- **See the story, not just the status.** Use the activity timeline and workspace overview to understand what has happened and what still needs attention.
+- **Take your data with you.** Export lead and property lists as CSV.
+
+## Built around privacy
+
+Each person signs in to a private workspace. Supabase authentication and row-level security protect user-owned records. AI features are optional: when configured, the server sends property preferences for matching and follow-up drafting, not a lead's name, email address or phone number. The core workspace remains usable without the AI provider key.
+
+Use fictional client details in demos. Never add real customer data to a public presentation or share credentials, API keys or access tokens.
 
 ## Technology
 
-- Next.js 15 / React 19 / TypeScript
+- Next.js 15, React 19 and TypeScript
 - Tailwind CSS 4
 - Supabase Auth and Postgres
-- Vercel deployment
+- Optional Groq-powered AI recommendations and follow-up drafting
+- Vercel hosting and Web Analytics
 
-## Local setup
+## Run locally
 
-Requirements: Node.js 20.9+ and npm.
+You need Node.js 20.9+ and npm.
 
 ```bash
 git clone https://github.com/abhinavprasadsingh/PropPilot-AI.git
@@ -39,24 +43,26 @@ cd PropPilot-AI
 npm install
 ```
 
-Create `.env.local` in the project root:
+Create a `.env.local` file in the project root:
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=YOUR_SUPABASE_PUBLISHABLE_KEY
 ```
 
-Then run:
+Optional AI features also need a server-side `GROQ_API_KEY`. Keep it private and do not give it a `NEXT_PUBLIC_` prefix.
+
+Start the app:
 
 ```bash
 npm run dev
 ```
 
-Open http://localhost:3000.
+Then open http://localhost:3000.
 
 ## Database
 
-The app expects these Supabase tables in the `public` schema:
+The app uses these tables in the Supabase `public` schema:
 
 - `profiles`
 - `leads`
@@ -65,22 +71,14 @@ The app expects these Supabase tables in the `public` schema:
 - `follow_ups`
 - `lead_activity`
 
-Enable Row Level Security and scope user-owned records to `auth.uid()`. Never put a Supabase service-role key or private API key in browser code or commit secrets to GitHub.
+Enable row-level security and scope user-owned records to `auth.uid()`. Never put a service-role key or private API key in browser code or commit secrets to GitHub.
 
-## Product roadmap
+## A quick look for reviewers
 
-- Advanced conversion analytics and reporting
-- Team workspaces, roles, and collaboration
-- Calendar integrations and configurable reminders
+The [five-minute demo guide](docs/HACKATHON_DEMO.md) walks through a realistic client enquiry, a matching property, a viewing and a thoughtful follow-up. It includes sample fictional data and a final reviewer checklist.
 
-Rule-based fit scores and generative AI recommendations are presented separately. AI matching and AI follow-up drafting use Groq when `GROQ_API_KEY` is configured; otherwise the core workspace continues to work. The API key must remain server-side and must never use a `NEXT_PUBLIC_` prefix.
+## What's next
 
-## Demo and reviewer guide
+PropPilot is a focused foundation for a better client relationship workflow. Future improvements could include shared team workspaces, calendar integrations, configurable reminders and deeper reporting.
 
-See [`docs/HACKATHON_DEMO.md`](docs/HACKATHON_DEMO.md) for a repeatable product walkthrough, configuration notes, and a final reviewer checklist.
-
-## Hackathon
-
-Built for the AiChargeLabs Kepler Hackathon — First Orbit (2026).
-
-**PropPilot AI — Find opportunities. Build connections. Close smarter.**
+**PropPilot AI — Better organised work. More thoughtful follow-through.**
