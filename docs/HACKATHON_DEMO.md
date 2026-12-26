@@ -1,83 +1,108 @@
-# PropPilot AI — Hackathon Demo Guide
+# PropPilot AI — A five-minute product walkthrough
 
-This guide provides a repeatable walkthrough for reviewers and judges.
+Thanks for taking a look at PropPilot AI.
 
-## Live application
+Property decisions are personal, and the work behind them can get messy. A client's requirements might live in a WhatsApp chat, property details in a spreadsheet and the next viewing in someone's calendar. PropPilot brings those pieces together, so a real-estate professional can see the relationship from the first enquiry to the next conversation.
 
-- Production: https://proppilot-ai-web.vercel.app
-- Source code: https://github.com/abhinavprasadsingh/PropPilot-AI
+## Open the app
 
-## What PropPilot AI does
+- **Live application:** https://proppilot-ai-web.vercel.app
+- **Source code:** https://github.com/abhinavprasadsingh/PropPilot-AI
 
-PropPilot AI is a real-estate relationship workspace for India's property market. It connects client enquiries, property inventory, property recommendations, site visits, and follow-up reminders in one workflow.
+Use a dedicated demo account and fictional information throughout this walkthrough. Never enter real client contact details.
 
-## Suggested 5-minute walkthrough
+## The story to tell
 
-Use a fresh demo account and fictional data. Do not enter real client contact details.
+Imagine a client gets in touch looking for a two-bedroom apartment in Whitefield, Bengaluru. They have a budget in mind, a few preferences and limited time to compare options. The agent needs to understand the brief, find a sensible shortlist, arrange a visit and remember to follow up.
 
-1. **Sign in**
-   - Create or sign in to a demo account.
-   - If email confirmation is enabled, confirm the account before signing in.
+That's the everyday problem PropPilot is designed to make easier.
 
-2. **Add a client lead**
-   - Open Leads and add a fictional client.
-   - Example: Aanya Sharma, Bengaluru, Whitefield, 2-bedroom apartment, budget ₹75 lakh–₹95 lakh.
-   - Show how the client brief and pipeline status are captured.
+## Walkthrough
 
-3. **Add a property**
-   - Open Properties and add a fictional available listing.
-   - Example: 2-bedroom apartment in Whitefield, Bengaluru, ₹88 lakh.
-   - Show the listing details and availability controls.
+### 1. Start with the client
 
-4. **Discover a match**
-   - Open Matches and review the fit score for the client and available property.
-   - If the Groq server-side key is configured, demonstrate the AI recommendation and its explanation.
-   - Explain that the rule-based fit score and AI-generated recommendation are distinct signals.
+Sign in or create a demo account. If email confirmation is enabled, confirm the account before signing in.
 
-5. **Schedule a site visit**
-   - From the matched property, use the viewing action.
-   - Confirm that the client and property are preselected in the appointment form.
-   - Save the visit and show its status in Appointments.
+Open **Leads** and add this fictional enquiry:
 
-6. **Create a follow-up**
-   - Create a WhatsApp, phone, email, or in-person follow-up for the same client.
-   - Show the due date and completion action in Follow-ups.
+- Name: Aanya Sharma
+- City: Bengaluru
+- Locality: Whitefield
+- Requirement: 2-bedroom apartment
+- Budget: ₹75 lakh–₹95 lakh
 
-7. **Close with the overview and activity**
-   - Return to Overview to show the workspace metrics.
-   - Open Activity to show the relationship history across lead, appointment, and follow-up events.
+**What to point out:** The enquiry is more than a name in a list. The location, budget and preferences give the agent useful context for the next conversation. The pipeline status helps show where the relationship stands.
 
-## Core capabilities
+### 2. Add a property worth considering
 
-- Supabase email/password authentication and user-scoped workspace data.
-- Lead pipeline management, search, and CSV export.
-- Property inventory management, availability states, and CSV export.
-- Client preference capture and transparent rule-based property fit scoring.
-- Optional AI property recommendations and follow-up message drafting through a server-side Groq API key.
-- Appointment scheduling linked to a client and property.
-- Follow-up reminders with multiple communication channels.
-- Lead activity timeline and workspace metrics.
-- Responsive interface for desktop and mobile.
+Open **Properties** and add a fictional available listing:
 
-## Configuration notes
+- Listing: Bright 2-bedroom apartment
+- City/locality: Bengaluru, Whitefield
+- Price: ₹88 lakh
 
-The core CRM works without the optional Groq integration. AI matching and AI follow-up drafting require the server-side `GROQ_API_KEY` environment variable in the deployment environment. Never expose this key in client-side code or commit it to the repository.
+**What to point out:** The listing sits alongside the client brief. Availability can be updated as the situation changes, so the team has a clearer view of what can still be offered.
 
-The application also requires the Supabase project URL and publishable key as environment variables. Keep all credentials private; do not include secrets in screenshots, recordings, or submission documents.
+### 3. Find a relevant match
 
-## Reviewer checklist
+Open **Matches** and review the fit information for Aanya and the available listing.
 
-- [ ] Production URL opens successfully.
-- [ ] Demo account can sign in.
-- [ ] A lead can be created and its pipeline status changed.
+**What to point out:** The fit score is a transparent, rule-based comparison of the preferences recorded for the client and the details of the listing. If the server-side Groq key is configured, the optional AI recommendation can add a natural-language explanation. These are two different signals; the AI explanation does not replace the underlying fit score.
+
+### 4. Turn interest into a viewing
+
+From the matched property, choose the viewing action. Check that Aanya and the selected property are already filled into the appointment form. Add a date and time, save it, and open **Appointments**.
+
+**What to point out:** The viewing is connected to both the client and the property. That gives the agent a useful record to return to, rather than another isolated calendar entry.
+
+### 5. Make sure the conversation continues
+
+Create a follow-up for Aanya using WhatsApp, phone, email or an in-person channel. Add a due date and a short reminder. If AI drafting is configured, show how it can help prepare a first draft; review and personalise any suggested message before using it.
+
+**What to point out:** A viewing is not the end of the relationship. The reminder helps the agent remember to ask how it went, answer questions and agree on a next step. Mark the reminder complete when it has been handled.
+
+### 6. Show the bigger picture
+
+Return to **Overview**, then open **Activity**.
+
+**What to point out:** The overview gives a quick snapshot of leads, available listings, appointments and pipeline budgets. The activity timeline brings key client events together. Budget totals are estimates based on recorded lead budgets, not verified revenue.
+
+## What is included
+
+- Email/password sign-in and private, user-scoped workspace data.
+- Lead records, pipeline stages, search and CSV export.
+- Property listings, availability management, search and CSV export.
+- Client preference capture and rule-based property fit scoring.
+- Optional AI property recommendations and follow-up drafting through a server-side Groq key.
+- Site-visit scheduling connected to a client and a property.
+- Follow-up reminders across common communication channels.
+- Lead activity timeline and workspace overview.
+- Responsive desktop and mobile layouts.
+- Vercel Web Analytics enabled for the production project.
+
+## Configuration and honest limitations
+
+The core workspace does not depend on the AI provider. AI matching and AI follow-up drafting require the server-side `GROQ_API_KEY` environment variable. If it is not configured, present the core workflow and explain that the AI layer is optional; do not imply that an AI response was generated.
+
+The app also requires the Supabase project URL and publishable key. Never expose secrets, API keys, access tokens or database credentials in a recording, screenshot or submission document.
+
+## Final reviewer checklist
+
+Before presenting, check each item in the live app:
+
+- [ ] The production URL opens.
+- [ ] A demo account can sign in.
+- [ ] A lead can be created and its status changed.
 - [ ] A property can be created and its availability changed.
-- [ ] Matches show the client/property fit information.
-- [ ] A site visit can be scheduled for a selected client and property.
+- [ ] Matches display client/property fit information.
+- [ ] A site visit can be scheduled for the selected client and property.
 - [ ] A follow-up can be created and marked complete.
-- [ ] Activity and dashboard metrics load.
-- [ ] CSV exports download successfully.
-- [ ] Desktop and mobile layouts are readable.
+- [ ] Overview metrics and the activity timeline load.
+- [ ] Lead and property CSV exports download.
+- [ ] The app is readable on a phone and a desktop.
 
-## Demo safety
+## A safe, confident close
 
-Use fictional names, phone numbers, email addresses, and property details. Do not use real customer records or expose API keys, access tokens, or database credentials during the presentation.
+PropPilot is built around a simple idea: good real-estate service is not only about finding a property. It is also about remembering what matters to each client and following through at the right time.
+
+**PropPilot AI — Better organised work. More thoughtful follow-through.**
