@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   validate:
-    name: TypeScript and production build
+    name: TypeScript, build, and smoke test
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -36,3 +36,20 @@ jobs:
 
       - name: Build production app
         run: npm run build
+
+      - name: Start production server
+        run: |
+          npm run start -- --hostname 127.0.0.1 > /tmp/proppilot-next.log 2>&1 &
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:3000/ > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/proppilot-next.log
+          exit 1
+
+      - name: Smoke-test production homepage
+        run: npm test
+        env:
+          APP_URL: http://127.0.0.1:3000
