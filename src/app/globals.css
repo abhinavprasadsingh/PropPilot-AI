@@ -116,3 +116,14 @@ main .pp-hero-stat {
   color: #f0fdf4 !important;
 }
 main .pp-hero-stat p { color: #d1fae5 !important; }
+
+
+/* Emerald utility variants used by the application controls and active navigation. */
+main [class*="bg-emerald-600"] {
+  background: linear-gradient(110deg, #10b981, #059669 58%, #047857) !important;
+  color: #fff !important;
+  box-shadow: 0 8px 26px rgba(16,185,129,.22);
+}
+main [class*="bg-emerald-50"] { background: #e8f8f0 !important; }
+main [class*="text-emerald-700"], main [class*="text-emerald-600"] { color: #07865c !important; }
+main [class*="border-emerald-100"], main [class*="border-emerald-200"] { border-color: #b8e8d0 !important; }
