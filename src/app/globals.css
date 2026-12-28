@@ -127,3 +127,49 @@ main [class*="bg-emerald-600"] {
 main [class*="bg-emerald-50"] { background: #e8f8f0 !important; }
 main [class*="text-emerald-700"], main [class*="text-emerald-600"] { color: #07865c !important; }
 main [class*="border-emerald-100"], main [class*="border-emerald-200"] { border-color: #b8e8d0 !important; }
+
+
+/* Dark cinematic workspace chrome, with bright cards reserved for data surfaces. */
+.pp-app { background: #07130f !important; color: #e7f5ee !important; }
+.pp-app .pp-sidebar {
+  background: linear-gradient(180deg, #0b1d16 0%, #08150f 100%) !important;
+  border-color: rgba(148,190,174,.14) !important;
+}
+.pp-app .pp-sidebar nav button { color: #9bb2a6 !important; }
+.pp-app .pp-sidebar nav button[aria-current="page"],
+.pp-app .pp-sidebar nav button.bg-emerald-50 {
+  color: #b7f7d8 !important;
+  background: rgba(16,185,129,.13) !important;
+  box-shadow: inset 2px 0 #34d399;
+}
+.pp-app .pp-sidebar nav button:hover { color: #ecfdf5 !important; background: rgba(255,255,255,.055) !important; }
+.pp-app .pp-sidebar > div.mt-auto {
+  background: linear-gradient(145deg, rgba(16,185,129,.13), rgba(20,184,166,.055)) !important;
+  border: 1px solid rgba(110,231,183,.14);
+}
+.pp-app .pp-sidebar > div.mt-auto p { color: #a9c1b5 !important; }
+.pp-app .pp-topbar, .pp-app .pp-mobile-nav, .pp-app .pp-mobile-search {
+  background: rgba(8,23,17,.94) !important;
+  border-color: rgba(148,190,174,.14) !important;
+  color: #e7f5ee !important;
+}
+.pp-app .pp-topbar h1 { color: #effcf5 !important; }
+.pp-app .pp-topbar input, .pp-app .pp-mobile-search input {
+  color: #e7f5ee !important;
+  background: transparent !important;
+}
+.pp-app .pp-mobile-nav button { color: #9bb2a6 !important; }
+.pp-app .pp-mobile-nav button.bg-emerald-50 { color: #b7f7d8 !important; background: rgba(16,185,129,.14) !important; }
+.pp-app .pp-mobile-nav button:hover { background: rgba(255,255,255,.06) !important; }
+.pp-app .pp-topbar .bg-emerald-100 { background: rgba(16,185,129,.16) !important; color: #a7f3d0 !important; }
+.pp-app .pp-topbar button { color: #9bb2a6 !important; }
+.pp-app .pp-topbar button:hover { background: rgba(255,255,255,.07) !important; }
+.pp-app .pp-mobile-search > div { background: rgba(255,255,255,.045) !important; border-color: rgba(148,190,174,.2) !important; }
+.pp-app .pp-mobile-search input::placeholder, .pp-app .pp-topbar input::placeholder { color: #789187 !important; }
+.pp-app .pp-topbar > div:first-child p { color: #789187 !important; }
+.pp-app .pp-sidebar > button { color: #9bb2a6 !important; }
+.pp-app .pp-sidebar > button:hover { color: #ecfdf5 !important; background: rgba(255,255,255,.06) !important; }
+.pp-app .pp-sidebar .bg-white { background: rgba(255,255,255,.08) !important; color: #c7d9d0 !important; }
+.pp-app .mx-auto.max-w-7xl { color: #e7f5ee; }
+.pp-app .mx-auto.max-w-7xl > div.mb-8 h2 { color: #effcf5 !important; }
+.pp-app .mx-auto.max-w-7xl > div.mb-8 p { color: #91a99d !important; }
