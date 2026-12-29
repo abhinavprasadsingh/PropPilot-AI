@@ -77,17 +77,49 @@ export default function HomePage() {
 
   useEffect(() => {
     if (!supabase) { setLoading(false); return; }
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setLoading(false);
-      if (data.session) void loadWorkspace();
-    });
+
+    let active = true;
+    let authEventReceived = false;
+
+    // Subscribe before restoring the persisted session so a concurrent auth event
+    // cannot be overwritten by a slower getSession() response.
     const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
+      authEventReceived = true;
+      if (!active) return;
       setSession(next);
+      setLoading(false);
       if (next) void loadWorkspace();
-      else { setLeads([]); setProperties([]); setAppointments([]); setFollowUps([]); setLeadActivity([]); }
+      else {
+        setLeads([]);
+        setProperties([]);
+        setAppointments([]);
+        setFollowUps([]);
+        setLeadActivity([]);
+      }
     });
-    return () => listener.subscription.unsubscribe();
+
+    void supabase.auth.getSession()
+      .then(({ data, error }) => {
+        if (!active || authEventReceived) return;
+        if (error) {
+          setNotice("We couldn't restore your session. Please sign in again.");
+        }
+        setSession(data.session);
+        if (data.session) void loadWorkspace();
+      })
+      .catch(() => {
+        if (!active || authEventReceived) return;
+        setSession(null);
+        setNotice("Unable to restore your session. Check your connection and sign in again.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
   }, [supabase]);
 
   async function authenticate(e: React.FormEvent) {
